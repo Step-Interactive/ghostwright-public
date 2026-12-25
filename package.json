@@ -1,0 +1,13 @@
+{
+  "name": "ghostwright-public",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.cjs",
+    "check": "node tools/build.cjs --check",
+    "test": "node --test tools/build.test.cjs"
+  },
+  "devDependencies": {
+    "marked": "17.0.5",
+    "semver": "7.8.6"
+  }
+}
