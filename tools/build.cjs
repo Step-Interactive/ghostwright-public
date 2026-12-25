@@ -54,7 +54,7 @@ function markdown(file) {
 const documents = { privacy: 'PRIVACY', terms: 'TERMS', notices: 'LEGAL' };
 const legal = {};
 const cards = {};
-const archive = [];
+const archive = {};
 const revisions = fs.readdirSync('legal', { withFileTypes: true })
   .filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
 assert(revisions.length, 'Expected at least one legal revision');
@@ -75,7 +75,7 @@ for (const revision of revisions) {
   previousDate = date;
   assert(sequence === 1 ? !suffix : Number(suffix) === sequence, `Invalid revision sequence: ${revision}`);
   const label = prettyDate(date) + (suffix ? ` · Revision ${sequence}` : '');
-  const links = [];
+  let changed = false;
   for (const [key, name] of Object.entries(documents)) {
     const file = `legal/${revision}/${name}.md`;
     const source = read(file);
@@ -88,20 +88,25 @@ for (const revision of revisions) {
         `Check the Last updated date in ${file}`);
       legal[key] = { lastUpdated: date, markdown: file, page };
       cards[key] = 'Updated ' + label;
-      links.push(`<li><a href="${revision}/${slug}.html">${title}</a></li>`);
+      changed = true;
+      const links = archive[key]?.links ?? [];
+      links.unshift(`<li><a href="${revision}/${slug}.html">${label}</a></li>`);
+      archive[key] = { title, links };
     }
     const body = markdown(file).replace(/^<h1>.*?<\/h1>\n/, '');
-    article(page, 'legal/', title, body + '<p><a href="../">Legal archive</a></p>');
+    const archiveLink = root => `<p><a href="${root}#${key}">${title} archive</a></p>`;
+    article(page, 'legal/', title, body + archiveLink('../'));
     if (revision === revisions.at(-1)) {
       outputs.set(name + '.md', source);
-      article(slug + '.html', 'legal/', title, body + '<p><a href="legal/">Legal archive</a></p>');
+      article(slug + '.html', 'legal/', title, body + archiveLink('legal/'));
     }
   }
-  assert(links.length, `No changes in ${revision}`);
-  archive.unshift(`<h2>${label}</h2><ul>${links.join('')}</ul>`);
+  assert(changed, `No changes in ${revision}`);
 }
 outputs.set('legal.json', JSON.stringify(legal, null, 2) + '\n');
-article('legal/index.html', 'legal/', 'Legal archive', archive.join('\n'));
+const sections = Object.entries(archive).map(([key, { title, links }]) =>
+  `<h2 id="${key}">${title}</h2><ul>${links.join('')}</ul>`);
+article('legal/index.html', 'legal/', 'Legal archive', sections.join('\n'));
 
 const releases = JSON.parse(read('releases.json'));
 assert(releases && typeof releases === 'object' && !Array.isArray(releases));

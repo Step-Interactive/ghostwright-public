@@ -27,6 +27,19 @@ function setup(t) {
   return { file, build, read, write };
 }
 
+test('current and dated pages link to their own document history', t => {
+  const { build, read } = setup(t);
+  assert.equal(build().status, 0);
+  const archive = read('legal/index.html');
+  for (const [key, entry] of Object.entries(JSON.parse(read('legal.json')))) {
+    const name = path.basename(entry.markdown, '.md');
+    const page = path.basename(entry.page);
+    assert(read(page).includes(`href="legal/#${key}">${name} archive</a>`));
+    assert(read(entry.page).includes(`href="../#${key}">${name} archive</a>`));
+    assert(archive.includes(`<h2 id="${key}">${name}</h2><ul><li><a href="2001-01-01/${page}">`));
+  }
+});
+
 test('a revision changes only its own feed entry and preserves previous documents', t => {
   const { file, build, read, write } = setup(t);
   assert.equal(build().status, 0);
