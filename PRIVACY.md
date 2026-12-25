@@ -22,6 +22,12 @@ Both local and online AI tools may save prompts, track usage, or share informati
 
 You decide whether an AI agent can read your book, review earlier drafts, suggest edits, or make changes. Access can resume when you reopen the book. Choose **Revoke Access** to disconnect the agent. This won’t erase information the agent has already received.
 
+## Optional update checks
+
+If you turn on automatic update checks, Ghostwright contacts GitHub Pages each time you open the app to see whether a newer version is available. You can turn off these checks and keep writing offline.
+
+GitHub logs your IP address for security when it receives a request. The check doesn’t send your manuscript, notes, or AI prompts. See [what GitHub Pages logs](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection) and [GitHub’s privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
 ## Data sharing
 
 **Step Interactive does not sell your personal information.** We don’t use it for advertising or share it with others for that purpose.

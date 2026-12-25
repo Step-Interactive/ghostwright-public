@@ -55,41 +55,50 @@ const documents = { privacy: 'PRIVACY', terms: 'TERMS', notices: 'LEGAL' };
 const legal = {};
 const cards = {};
 const archive = [];
-const dates = fs.readdirSync('legal', { withFileTypes: true })
+const revisions = fs.readdirSync('legal', { withFileTypes: true })
   .filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
-assert(dates.length, 'Expected at least one legal revision');
+assert(revisions.length, 'Expected at least one legal revision');
 const prettyDate = date => new Date(date).toLocaleDateString('en-US', {
   month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC'
 });
 
-for (const date of dates) {
-  assert(/^\d{4}-\d{2}-\d{2}$/.test(date) &&
-    new Date(date).toISOString().slice(0, 10) === date, `Invalid revision date: ${date}`);
+// The first snapshot uses the date alone. Fixed-width suffixes preserve sort order.
+let previousDate;
+let sequence;
+for (const revision of revisions) {
+  const match = /^(\d{4}-\d{2}-\d{2})(?:-(\d{2}))?$/.exec(revision);
+  assert(match && Number.isFinite(Date.parse(match[1])) &&
+    new Date(match[1]).toISOString().slice(0, 10) === match[1], `Invalid revision date: ${revision}`);
+  const [, date, suffix] = match;
   assert(date <= new Date().toISOString().slice(0, 10), `Future revision: ${date}`);
+  sequence = date === previousDate ? sequence + 1 : 1;
+  previousDate = date;
+  assert(sequence === 1 ? !suffix : Number(suffix) === sequence, `Invalid revision sequence: ${revision}`);
+  const label = prettyDate(date) + (suffix ? ` · Revision ${sequence}` : '');
   const links = [];
   for (const [key, name] of Object.entries(documents)) {
-    const file = `legal/${date}/${name}.md`;
+    const file = `legal/${revision}/${name}.md`;
     const source = read(file);
     const slug = name.toLowerCase();
-    const page = `legal/${date}/${slug}.html`;
+    const page = `legal/${revision}/${slug}.html`;
     const title = source.match(/^# Ghostwright ([A-Za-z ]+)\n/)?.[1];
     assert(title, `Expected Ghostwright title in ${file}`);
     if (!legal[key] || source !== read(legal[key].markdown)) {
       assert(source.split('\n')[2].endsWith(`Last updated ${prettyDate(date)}*`),
         `Check the Last updated date in ${file}`);
       legal[key] = { lastUpdated: date, markdown: file, page };
-      cards[key] = 'Updated ' + prettyDate(date);
-      links.push(`<li><a href="${date}/${slug}.html">${title}</a></li>`);
+      cards[key] = 'Updated ' + label;
+      links.push(`<li><a href="${revision}/${slug}.html">${title}</a></li>`);
     }
     const body = markdown(file).replace(/^<h1>.*?<\/h1>\n/, '');
     article(page, 'legal/', title, body + '<p><a href="../">Legal archive</a></p>');
-    if (date === dates.at(-1)) {
+    if (revision === revisions.at(-1)) {
       outputs.set(name + '.md', source);
       article(slug + '.html', 'legal/', title, body + '<p><a href="legal/">Legal archive</a></p>');
     }
   }
-  assert(links.length, `No changes in ${date}`);
-  archive.unshift(`<h2>${prettyDate(date)}</h2><ul>${links.join('')}</ul>`);
+  assert(links.length, `No changes in ${revision}`);
+  archive.unshift(`<h2>${label}</h2><ul>${links.join('')}</ul>`);
 }
 outputs.set('legal.json', JSON.stringify(legal, null, 2) + '\n');
 article('legal/index.html', 'legal/', 'Legal archive', archive.join('\n'));

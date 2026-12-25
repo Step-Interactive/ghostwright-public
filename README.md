@@ -6,7 +6,7 @@
 
 Resolve every feed path against the **feed URL**, including the `/ghostwright-public/` prefix. Fetch over HTTPS and decode as UTF-8. The app can render Markdown without loading the website or running scripts.
 
-- [legal.json](https://step-interactive.github.io/ghostwright-public/legal.json) has independent `privacy`, `terms` and `notices` entries. Each has a `lastUpdated` revision date (YYYY-MM-DD), a dated `markdown` path for in-app display and a dated `page` for the browser. Compare each date with the last revision shown for that document. Fetch the matching Markdown before recording the new revision. Resolve links between documents against the Markdown URL so they stay within that revision.
+- [legal.json](https://step-interactive.github.io/ghostwright-public/legal.json) has independent `privacy`, `terms` and `notices` entries. Each has a `lastUpdated` revision date (YYYY-MM-DD), a dated `markdown` path for in-app display and a dated `page` for the browser. Compare both the date and the Markdown path with the last revision shown for that document. A later revision on the same day changes the path while keeping the date. Fetch and display the matching Markdown before recording the new date and path. Resolve links between documents against the Markdown URL so they stay within that revision.
 - [releases.json](https://step-interactive.github.io/ghostwright-public/releases.json) is an empty object until a build is confirmed. A missing channel or platform means no update. When present, `beta.windows` and/or `beta.macos` give exact SemVer versions. Compare only the installed platform using prerelease-aware ordering. For a newer version, display `beta.markdown` and offer `beta.releaseNotes` as the browser link.
 - On an offline request, invalid response or missing document, keep the last good copy and retry later. Treat the content as data. Disable raw HTML and automatic external resources in the app. Restrict automatic fetches to this Pages project. Open external links only on user action.
 
@@ -14,8 +14,8 @@ The current Markdown URLs are [PRIVACY.md](PRIVACY.md), [TERMS.md](TERMS.md) and
 
 ## Revise a document
 
-1. Copy the three Markdown files in the most recent `legal/YYYY-MM-DD/` directory into a new directory named for the revision date. Keep the filenames and case. Each snapshot is self-contained so its relative links remain valid.
-2. Replace only the changed documents with approved text. Keep the title and date format from the original files. The date on line three must match the new directory for changed files. Leave unchanged files identical. Publish at most one revision per document per UTC day.
+1. Copy the three Markdown files from the latest snapshot into a new directory. Use `legal/YYYY-MM-DD/` for the first publication of a UTC day, then append consecutive two-digit suffixes for further revisions that day (`legal/YYYY-MM-DD-02/`, `legal/YYYY-MM-DD-03/` and so on). Keep the filenames and case so each snapshot's relative links remain valid.
+2. Replace only the changed documents with approved text. Keep the title and date format from the original files. The date on line three must match the calendar date of the new directory for changed files. Leave unchanged files identical.
 3. Build and check below. The build creates root copies, dated and current HTML, the [archive](https://step-interactive.github.io/ghostwright-public/legal/) and the feed. Unchanged documents retain their previous feed entries. Keep all earlier snapshots intact.
 
 ## Publish a beta

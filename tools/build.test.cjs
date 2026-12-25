@@ -50,6 +50,38 @@ test('a revision changes only its own feed entry and preserves previous document
   assert.match(build('--check').stderr, /Stale TERMS.md/);
 });
 
+test('a second publication on the same date gets distinct paths and keeps the first snapshot', t => {
+  const { file, build, read, write } = setup(t);
+  assert.equal(build().status, 0);
+  const before = JSON.parse(read('legal.json'));
+  const original = read(before.privacy.markdown);
+  const originalPage = read(before.privacy.page);
+  const next = 'legal/2001-01-01-02';
+  fs.cpSync(file('legal/2001-01-01'), file(next), { recursive: true });
+  assert.match(build().stderr, /No changes/);
+  write(next + '/PRIVACY.md', original + '## Optional checks\n');
+  assert.equal(build().status, 0);
+  const after = JSON.parse(read('legal.json'));
+  assert.deepEqual(after, { ...before, privacy: {
+    lastUpdated: before.privacy.lastUpdated,
+    markdown: next + '/PRIVACY.md', page: next + '/privacy.html'
+  } });
+  assert.equal(read(before.privacy.markdown), original);
+  assert.equal(read(before.privacy.page), originalPage);
+  assert.equal(read('PRIVACY.md'), read(after.privacy.markdown));
+  assert.match(read(after.privacy.page), /<h2>Optional checks<\/h2>/);
+  const archive = read('legal/index.html');
+  assert.match(archive, /January 1, 2001 · Revision 2/);
+  assert.match(archive, /2001-01-01-02\/privacy.html[\s\S]*2001-01-01\/privacy.html/);
+  assert.equal(build('--check').status, 0);
+});
+
+test('revision numbers cannot skip a snapshot', t => {
+  const { file, build } = setup(t);
+  fs.cpSync(file('legal/2001-01-01'), file('legal/2001-01-01-03'), { recursive: true });
+  assert.match(build().stderr, /Invalid revision sequence/);
+});
+
 test('empty feed, platform selection, missing notes and prerelease ordering', t => {
   const { build, read, write } = setup(t);
   assert.equal(build().status, 0);
